@@ -18,10 +18,10 @@ on:
         options: [both, npc, statue]
         default: both
       soul:
-        description: "Soul (blank = random)"
+        description: "Soul"
         type: choice
-        options: ["", DETERMINATION, BRAVERY, JUSTICE, KINDNESS, PATIENCE, INTEGRITY, PERSEVERANCE]
-        default: ""
+        options: [random, DETERMINATION, BRAVERY, JUSTICE, KINDNESS, PATIENCE, INTEGRITY, PERSEVERANCE]
+        default: random
       inspect:
         description: "Inspect line shown on sneak-right-click (blank = random)"
         required: false
@@ -60,7 +60,7 @@ jobs:
           IN_DEV: ${{ inputs.dev }}
         run: |
           args=( --name "$IN_NAME" --skin "$IN_SKIN" --display "$IN_DISPLAY" --role "$IN_ROLE" )
-          [ -n "$IN_SOUL" ] && args+=( --soul "$IN_SOUL" )
+          [ -n "$IN_SOUL" ] && [ "$IN_SOUL" != "random" ] && args+=( --soul "$IN_SOUL" )
           [ -n "$IN_INSPECT" ] && args+=( --inspect "$IN_INSPECT" )
           [ -n "$IN_OFFERS" ] && args+=( --offers "$IN_OFFERS" )
           [ "$IN_DEV" = "true" ] && args+=( --dev )
