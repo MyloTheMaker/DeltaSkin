@@ -22,17 +22,45 @@ auto-detects which from the skin's arm pixels. Old 64×32 skins are not supporte
 - Keep this repo **public** so the mod can read it without credentials.
 - "Dev" humans (a rare, tougher variant) prefer a skin from `skins/`.
 
-## cameos.json (supporter cameos)
+# Supporters
 
-Add a `cameos.json` at the repo root to turn named skins into richer cameos. The mod reads it on
-server start. Each entry:
+Ko-fi supporters get added to the mod as **cameos** — named humans with their own skin, soul, and
+line. A cameo can walk the world as a "special" human, stand frozen on a **Donor Statue** pedestal,
+or both. They're defined in `cameos.json` here and loaded live on server start, so **no rebuild is
+needed** — just add the entry and push.
 
-- `name` (required) - the NPC's name.
-- `skin` - path in this repo (default `skins/<Name>.png`, `_` for spaces).
-- `soul` - one of DETERMINATION, BRAVERY, JUSTICE, KINDNESS, PATIENCE, INTEGRITY, PERSEVERANCE (tints the name).
-- `inspect` - the line shown when a player sneak-right-clicks them.
-- `role` - `shopkeeper` (Dark Dollars) or `villager` (emeralds); omit for a plain cameo.
-- `offers` - `[{ "item": "mod:id", "buy": N, "sell": M }]` (0 disables that side). Omit to auto-generate.
-- `dev` - true for a rare tough variant.
+## Easiest way: `add_supporter.py`
 
-These appear as the "special" humans (and via `/human special`) and as Donor Statues. No rebuild needed.
+Drop in their skin and answer a couple of prompts; the script copies the skin into `skins/` and
+adds (or updates) their `cameos.json` entry for you.
+
+```bash
+# interactive — just follow the prompts
+python3 add_supporter.py
+
+# or all at once
+python3 add_supporter.py --skin ~/Downloads/jane.png --name "Jane Doe" \
+    --soul BRAVERY --inspect "* A real one." --display both \
+    --role shopkeeper --offers "deltaitems:knight_sword:250:0" --commit
+```
+
+Flags: `--skin` `--name` `--soul` `--inspect` `--display {npc|statue|both}` `--role {none|shopkeeper|villager}`
+`--offers "mod:item:buy:sell,..."` `--dev` `--commit`. It re-uses the name to **update** an existing
+supporter, validates the skin is a 64×64 PNG, and (with `--commit`) stages, commits, and pushes.
+
+## cameos.json format
+
+Each entry in the array:
+
+- `name` (required) — the NPC's name.
+- `skin` — path in this repo (default `skins/<Name>.png`, `_` for spaces).
+- `display` — `npc` (walks around), `statue` (only appears on Donor Statue pedestals), or `both` (default).
+- `soul` — one of DETERMINATION, BRAVERY, JUSTICE, KINDNESS, PATIENCE, INTEGRITY, PERSEVERANCE (tints the name).
+- `inspect` — the line shown when a player sneak-right-clicks them.
+- `role` — `shopkeeper` (Dark Dollars) or `villager` (emeralds); omit for a plain cameo. Statues never trade.
+- `offers` — `[{ "item": "mod:id", "buy": N, "sell": M }]` (0 disables that side). Omit to auto-generate.
+- `dev` — true for a rare, tougher variant.
+
+`npc`/`both` cameos appear as the "special" humans (and via `/human special`). `statue`/`both` cameos
+are the ones a placed **Donor Statue** pedestal picks from; the pedestal's tier (Stone → Starsteel)
+sets the statue's material and glow. See `cameos.json` in this repo for a worked example.

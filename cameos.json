@@ -2,6 +2,7 @@
   {
     "name": "Mylo",
     "skin": "skins/Mylo.png",
+    "display": "both",
     "soul": "BRAVERY",
     "inspect": "* The one who built all of this.",
     "role": "shopkeeper",
@@ -10,7 +11,15 @@
   {
     "name": "Example Supporter",
     "skin": "skins/Example_Supporter.png",
+    "display": "npc",
     "soul": "KINDNESS",
     "inspect": "* Supported the mod on Ko-fi. A true hero."
+  },
+  {
+    "name": "Statue Only",
+    "skin": "skins/Statue_Only.png",
+    "display": "statue",
+    "soul": "PATIENCE",
+    "inspect": "* Immortalized on a pedestal."
   }
 ]
