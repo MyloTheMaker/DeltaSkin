@@ -1,0 +1,16 @@
+[
+  {
+    "name": "Mylo",
+    "skin": "skins/Mylo.png",
+    "soul": "BRAVERY",
+    "inspect": "* The one who built all of this.",
+    "role": "shopkeeper",
+    "offers": [ { "item": "deltaitems:knight_sword", "buy": 250, "sell": 0 } ]
+  },
+  {
+    "name": "Example Supporter",
+    "skin": "skins/Example_Supporter.png",
+    "soul": "KINDNESS",
+    "inspect": "* Supported the mod on Ko-fi. A true hero."
+  }
+]
