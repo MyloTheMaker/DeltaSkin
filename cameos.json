@@ -1,14 +1,5 @@
 [
   {
-    "name": "Mylo",
-    "skin": "skins/Mylo.png",
-    "display": "both",
-    "soul": "BRAVERY",
-    "inspect": "* The one who built all of this.",
-    "role": "shopkeeper",
-    "offers": [ { "item": "deltaitems:knight_sword", "buy": 250, "sell": 0 } ]
-  },
-  {
     "name": "Example Supporter",
     "skin": "skins/Example_Supporter.png",
     "display": "npc",
@@ -21,5 +12,14 @@
     "display": "statue",
     "soul": "PATIENCE",
     "inspect": "* Immortalized on a pedestal."
+  },
+  {
+    "name": "Mylo",
+    "skin": "skins/Mylo.png",
+    "display": "both",
+    "soul": "DETERMINATION",
+    "inspect": "The Developer himself",
+    "role": "shopkeeper",
+    "dev": true
   }
 ]
