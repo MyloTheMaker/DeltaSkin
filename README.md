@@ -29,7 +29,22 @@ line. A cameo can walk the world as a "special" human, stand frozen on a **Donor
 or both. They're defined in `cameos.json` here and loaded live on server start, so **no rebuild is
 needed** — just add the entry and push.
 
-## Easiest way: `add_supporter.py`
+## Easiest way: run it from the browser (GitHub Actions)
+
+No terminal needed. In this repo on GitHub:
+
+1. Open the **Actions** tab.
+2. Pick **Add supporter** in the left sidebar.
+3. Click **Run workflow**, fill in the form (name, skin, soul, etc.), and run it.
+
+For **Skin**, enter a **Minecraft username** (their skin is pulled from Mojang), a **direct PNG
+URL**, or the **path of a skin already in this repo**. The workflow fetches the skin, updates
+`cameos.json`, and commits the change — live on the next server start.
+
+> First time only: if the commit step fails with a permissions error, go to **Settings → Actions →
+> General → Workflow permissions** and set **Read and write permissions**.
+
+## Or locally: `add_supporter.py`
 
 Drop in their skin and answer a couple of prompts; the script copies the skin into `skins/` and
 adds (or updates) their `cameos.json` entry for you.

@@ -15,7 +15,8 @@ Run it with flags, or with no flags to be prompted step by step:
     python3 add_supporter.py            # interactive
 
 Flags:
-    --skin PATH        the supporter's skin .png (a 64x64 Minecraft skin)
+    --skin REF         the supporter's skin: a local .png path, a direct image URL,
+                       or a Minecraft username (skin pulled from Mojang). 64x64 expected.
     --name NAME        their display name
     --soul SOUL        one of DETERMINATION BRAVERY JUSTICE KINDNESS PATIENCE INTEGRITY PERSEVERANCE
                        (omit to let the mod pick one at random)
@@ -26,7 +27,7 @@ Flags:
     --dev              mark as a rare, tougher "dev" variant
     --commit           git add/commit/push the change for you
 """
-import argparse, json, os, re, shutil, struct, subprocess, sys
+import argparse, base64, json, os, re, shutil, struct, subprocess, sys, tempfile, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKINS_DIR = os.path.join(HERE, "skins")
@@ -34,6 +35,45 @@ CAMEOS = os.path.join(HERE, "cameos.json")
 SOULS = ["DETERMINATION", "BRAVERY", "JUSTICE", "KINDNESS", "PATIENCE", "INTEGRITY", "PERSEVERANCE"]
 DISPLAYS = ["npc", "statue", "both"]
 ROLES = ["none", "shopkeeper", "villager"]
+
+
+def _get(url, binary=False):
+    req = urllib.request.Request(url, headers={"User-Agent": "DeltaItems-add-supporter"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read() if binary else r.read().decode("utf-8")
+
+
+def mojang_skin_url(username):
+    """Look up a player's current skin URL from Mojang, or None if the name has no custom skin."""
+    prof = json.loads(_get(f"https://api.mojang.com/users/profiles/minecraft/{username}"))
+    uuid = prof["id"]
+    data = json.loads(_get(f"https://sessionserver.mojang.com/session/minecraft/profile/{uuid}"))
+    for p in data.get("properties", []):
+        if p.get("name") == "textures":
+            tex = json.loads(base64.b64decode(p["value"]))
+            return tex.get("textures", {}).get("SKIN", {}).get("url")
+    return None
+
+
+def resolve_skin(value):
+    """Turn a skin reference into a local .png path. Accepts a local path, a direct image URL,
+    or a Minecraft username (skin pulled from Mojang). Returns (path, is_temp)."""
+    if value.startswith(("http://", "https://")):
+        tmp = os.path.join(tempfile.mkdtemp(), "skin.png")
+        open(tmp, "wb").write(_get(value, binary=True))
+        return tmp, True
+    if os.path.isfile(value):
+        return value, False
+    # Otherwise treat it as a Minecraft username.
+    try:
+        url = mojang_skin_url(value)
+    except Exception as e:
+        sys.exit(f"ERROR: '{value}' isn't a file or URL, and the Minecraft lookup failed ({e}).")
+    if not url:
+        sys.exit(f"ERROR: Minecraft account '{value}' has no custom skin to pull.")
+    tmp = os.path.join(tempfile.mkdtemp(), "skin.png")
+    open(tmp, "wb").write(_get(url, binary=True))
+    return tmp, True
 
 
 def png_size(path):
@@ -98,7 +138,7 @@ def main():
     interactive = not (a.skin and a.name)
     if interactive:
         print("== Add a DeltaItems supporter ==\n(press Enter to accept a [default])\n")
-        a.skin = a.skin or ask("Path to their skin .png")
+        a.skin = a.skin or ask("Skin (.png path, image URL, or Minecraft username)")
         a.name = a.name or ask("Display name")
         a.display = a.display or ask("Show them as", default="both", choices=DISPLAYS).lower()
         a.soul = a.soul if a.soul is not None else ask("Soul (blank = random)", default="")
@@ -111,12 +151,13 @@ def main():
     a.display = (a.display or "both").lower()
     a.role = (a.role or "none").lower()
 
-    # --- validate skin ---
-    if not a.skin or not os.path.isfile(a.skin):
-        sys.exit(f"ERROR: skin file not found: {a.skin}")
-    size = png_size(a.skin)
+    # --- resolve + validate skin (local path, image URL, or Minecraft username) ---
+    if not a.skin:
+        sys.exit("ERROR: a skin is required (a file, an image URL, or a Minecraft username).")
+    skin_src, _is_temp = resolve_skin(a.skin)
+    size = png_size(skin_src)
     if size is None:
-        sys.exit(f"ERROR: {a.skin} is not a readable PNG.")
+        sys.exit(f"ERROR: {a.skin} did not resolve to a readable PNG.")
     if size != (64, 64):
         print(f"  ! warning: skin is {size[0]}x{size[1]}, not 64x64. Modern skins should be 64x64; adding anyway.")
 
@@ -132,7 +173,7 @@ def main():
     os.makedirs(SKINS_DIR, exist_ok=True)
     skin_rel = f"skins/{safe}.png"
     dest = os.path.join(HERE, skin_rel)
-    shutil.copyfile(a.skin, dest)
+    shutil.copyfile(skin_src, dest)
     print(f"  + copied skin -> {skin_rel}")
 
     # --- build the cameo entry ---

@@ -1,0 +1,80 @@
+name: Add supporter
+
+# Run this from the browser: GitHub -> Actions tab -> "Add supporter" -> Run workflow.
+# Fill in the form and it will fetch the skin, update cameos.json, and commit for you.
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "Display name (e.g. Jane Doe)"
+        required: true
+      skin:
+        description: "Skin: a Minecraft username, a direct PNG URL, or a path already in this repo"
+        required: true
+      display:
+        description: "Where they appear"
+        type: choice
+        options: [both, npc, statue]
+        default: both
+      soul:
+        description: "Soul (blank = random)"
+        type: choice
+        options: ["", DETERMINATION, BRAVERY, JUSTICE, KINDNESS, PATIENCE, INTEGRITY, PERSEVERANCE]
+        default: ""
+      inspect:
+        description: "Inspect line shown on sneak-right-click (blank = random)"
+        required: false
+      role:
+        description: "Role"
+        type: choice
+        options: [none, shopkeeper, villager]
+        default: none
+      offers:
+        description: "Trades: mod:item:buy:sell, comma-separated (optional)"
+        required: false
+      dev:
+        description: "Rare, tougher dev variant?"
+        type: boolean
+        default: false
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Add the supporter
+        env:
+          IN_NAME: ${{ inputs.name }}
+          IN_SKIN: ${{ inputs.skin }}
+          IN_DISPLAY: ${{ inputs.display }}
+          IN_SOUL: ${{ inputs.soul }}
+          IN_INSPECT: ${{ inputs.inspect }}
+          IN_ROLE: ${{ inputs.role }}
+          IN_OFFERS: ${{ inputs.offers }}
+          IN_DEV: ${{ inputs.dev }}
+        run: |
+          args=( --name "$IN_NAME" --skin "$IN_SKIN" --display "$IN_DISPLAY" --role "$IN_ROLE" )
+          [ -n "$IN_SOUL" ] && args+=( --soul "$IN_SOUL" )
+          [ -n "$IN_INSPECT" ] && args+=( --inspect "$IN_INSPECT" )
+          [ -n "$IN_OFFERS" ] && args+=( --offers "$IN_OFFERS" )
+          [ "$IN_DEV" = "true" ] && args+=( --dev )
+          python3 add_supporter.py "${args[@]}"
+      - name: Commit and push
+        env:
+          IN_NAME: ${{ inputs.name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+          else
+            git commit -m "Add supporter: $IN_NAME"
+            git push
+          fi
