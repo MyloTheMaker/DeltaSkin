@@ -33,13 +33,14 @@ jobs:
           dest="structures/$(echo "$IN_NAME" | tr '[:upper:]' '[:lower:]').nbt"
           mkdir -p structures
           curl -sSL --fail -o "$dest" "$IN_URL"
-          # Structure files are normally gzip-compressed; warn (don't fail) if not.
-          if file "$dest" | grep -qi gzip; then
-            echo "Saved $dest (gzip NBT)."
-          else
-            echo "::warning::$dest doesn't look gzip-compressed; the mod expects a Structure-Block .nbt. Saving anyway."
-          fi
           test -s "$dest" || { echo "Downloaded file is empty."; exit 1; }
+          # Structure files must be gzip-compressed NBT (what a Structure Block saves). Reject web pages / wrong links.
+          if ! file "$dest" | grep -qi gzip; then
+            echo "::error::That URL did not return a gzip-compressed structure .nbt (it looks like $(file -b "$dest")). Use a DIRECT link to the .nbt file - e.g. a GitHub 'raw' link or a direct download, not a web page."
+            rm -f "$dest"
+            exit 1
+          fi
+          echo "Saved $dest (gzip NBT)."
       - name: Commit and push
         env:
           IN_NAME: ${{ inputs.name }}
