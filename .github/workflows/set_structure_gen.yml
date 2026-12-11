@@ -1,0 +1,96 @@
+name: Tune structure generation
+
+# Run from the browser: Actions tab -> "Tune structure generation" -> Run workflow.
+# Every structure auto-generates by default; this edits structures/structures.json to tune one
+# (rarity, biomes, Y, rotation) or turn it off. Leave a field on "default"/blank to leave it unset.
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "Structure name (the .nbt file name, lowercase)"
+        required: true
+      enabled:
+        description: "Generate it at all?"
+        type: choice
+        options: [default, "true", "false"]
+        default: default
+      rarity:
+        description: "Roughly 1-in-N chunks (bigger = rarer). Blank = default (350)"
+        required: false
+      surface:
+        description: "Snap to the surface?"
+        type: choice
+        options: [default, "true", "false"]
+        default: default
+      biomes:
+        description: "Comma-separated biome ids to limit to (e.g. minecraft:plains,minecraft:forest). Blank = any"
+        required: false
+      min_y:
+        description: "Min Y when not surface-snapped. Blank = default"
+        required: false
+      max_y:
+        description: "Max Y when not surface-snapped. Blank = default"
+        required: false
+
+jobs:
+  tune:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Edit structures.json
+        env:
+          IN_NAME: ${{ inputs.name }}
+          IN_ENABLED: ${{ inputs.enabled }}
+          IN_RARITY: ${{ inputs.rarity }}
+          IN_SURFACE: ${{ inputs.surface }}
+          IN_BIOMES: ${{ inputs.biomes }}
+          IN_MINY: ${{ inputs.min_y }}
+          IN_MAXY: ${{ inputs.max_y }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          path = "structures/structures.json"
+          os.makedirs("structures", exist_ok=True)
+          try:
+              data = json.load(open(path))
+              if not isinstance(data, list): data = []
+          except Exception:
+              data = []
+          name = os.environ["IN_NAME"].strip().lower()
+          entry = next((e for e in data if str(e.get("name","")).lower() == name), None)
+          if entry is None:
+              entry = {"name": name}; data.append(entry)
+          def setbool(key, v):
+              if v in ("true","false"): entry[key] = (v == "true")
+          def setint(key, v):
+              if v.strip(): entry[key] = int(v)
+          setbool("enabled", os.environ["IN_ENABLED"])
+          setbool("surface", os.environ["IN_SURFACE"])
+          setint("rarity", os.environ["IN_RARITY"])
+          setint("minY", os.environ["IN_MINY"])
+          setint("maxY", os.environ["IN_MAXY"])
+          b = os.environ["IN_BIOMES"].strip()
+          if b: entry["biomes"] = [x.strip() for x in b.split(",") if x.strip()]
+          with open(path, "w") as f:
+              json.dump(data, f, indent=2); f.write("\n")
+          print("Updated", name, "->", entry)
+          PY
+      - name: Commit and push
+        env:
+          IN_NAME: ${{ inputs.name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No change."
+          else
+            git commit -m "Tune structure generation: $IN_NAME"
+            git push
+          fi

@@ -14,3 +14,26 @@ In game (as an operator):
 Notes:
 - The file name (without `.nbt`, lowercase, underscores for spaces) is the `<name>` you place.
 - Structure files are normally gzip-compressed (as a Structure Block saves them).
+
+## Automatic generation
+
+Every `.nbt` you add here **generates in the world automatically** (in newly generated Overworld
+chunks) - no mod update needed. You can still place any of them by hand with `/deltastructure place`.
+
+To tune one, use the **"Tune structure generation"** workflow (or edit `structures.json` here):
+
+```json
+[
+  { "name": "my_tower", "rarity": 350, "surface": true,
+    "biomes": ["minecraft:plains","minecraft:forest"], "rotate": true },
+  { "name": "secret_bunker", "enabled": false }
+]
+```
+
+- `rarity` - roughly 1-in-N chunks (bigger = rarer; default 350)
+- `surface` - snap to the surface (default true); set false and use `minY`/`maxY` for underground
+- `biomes` - limit to these biome ids (omit = any)
+- `rotate` - random rotation (default true)
+- `enabled` - set false to keep it manual-only
+
+Structures only appear in **newly generated** chunks, not places you've already explored.
